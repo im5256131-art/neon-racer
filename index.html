@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Street Racer X</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#090f1b;color:#fff;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center;align-items:center;padding:18px}
+main{width:min(100%,480px)}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.eyebrow{font-size:11px;letter-spacing:3px;color:#91a4b9}.brand{font-size:27px;font-weight:950;letter-spacing:1px}.brand span{color:#25d8ff}.best{text-align:right;color:#91a4b9;font-size:11px}.best strong{display:block;color:#7cecff;font-size:19px}
+.stats{display:flex;justify-content:space-between;font-weight:800;margin:8px 4px 10px}.stats span{color:#7cecff}
+.arena{position:relative;border:1px solid #27364b;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #0009;background:#173e2b}canvas{display:block;width:100%;height:auto;touch-action:none}
+.overlay{position:absolute;inset:0;background:#050914bd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}.overlay.hidden{display:none}.overlay h1{font-size:36px;margin:0 0 8px;letter-spacing:1px}.overlay p{color:#d0d9e6;margin:4px 0 20px}
+button{background:#1d2a3c;color:white;border:1px solid #40516a;border-radius:12px;padding:12px 20px;font-weight:800;font-size:16px;cursor:pointer;touch-action:none}.primary{background:#078ab4;border-color:#20c7ef}.controls{display:flex;justify-content:center;gap:24px;margin:13px 0}.controls button{width:90px;font-size:25px}.help{font-size:12px;color:#94a3b8;text-align:center}.foot{display:flex;justify-content:space-between;margin-top:14px;color:#91a4b9;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">NEON STREET</div><div class="brand">RACER <span>X</span></div></div><div class="best">BEST SCORE<strong id="best">0</strong></div></header>
+<div class="stats"><div>SCORE: <span id="score">0</span></div><div>SPEED: <span id="speed">1</span></div></div>
+<div class="arena"><canvas id="road" width="440" height="650" aria-label="Top-down car racing game"></canvas>
+<div class="overlay" id="overlay"><h1>RACE TIME</h1><p>Dodge traffic and beat your high score!</p><button class="primary" id="start">START RACING</button><p style="font-size:12px;margin-top:15px">Arrow keys or A / D to steer</p></div></div>
+<div class="controls"><button id="left" aria-label="Steer left">←</button><button id="right" aria-label="Steer right">→</button></div>
+<div class="help">Keyboard: ← → or A / D · Mobile: hold the steering buttons</div>
+<div class="foot"><span>🏁 Endless highway</span><span id="status">READY TO RACE</span></div>
+</main>
+<script>
+(()=>{const c=document.getElementById('road'),ctx=c.getContext('2d'),W=440,H=650,$=id=>document.getElementById(id);let running=false,score=0,best=0,player=220,traffic=[],lines=0,frame=0,keys={},speed=4,raf=0;
+try{best=Number(localStorage.getItem('neonRacerBest')||0)}catch(e){}$('best').textContent=best;
+function car(x,y,color,hero=false){ctx.save();ctx.translate(x,y);ctx.fillStyle='#080b12';ctx.beginPath();ctx.roundRect(-17,-28,34,57,8);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-14,-30,28,59,7);ctx.fill();ctx.fillStyle=hero?'#a7efff':'#b8d9e8';ctx.beginPath();ctx.roundRect(-10,-20,20,14,4);ctx.fill();ctx.fillStyle='#172c40';ctx.beginPath();ctx.roundRect(-10,2,20,13,3);ctx.fill();ctx.fillStyle='#fef3c7';ctx.fillRect(-12,-29,7,4);ctx.fillRect(5,-29,7,4);ctx.fillStyle='#fa4141';ctx.fillRect(-12,24,7,4);ctx.fillRect(5,24,7,4);ctx.fillStyle='#090d14';ctx.fillRect(-19,-19,4,13);ctx.fillRect(15,-19,4,13);ctx.fillRect(-19,13,4,13);ctx.fillRect(15,13,4,13);ctx.restore()}
+function draw(){ctx.fillStyle='#147347';ctx.fillRect(0,0,W,H);ctx.fillStyle='#30343d';ctx.fillRect(48,0,344,H);ctx.fillStyle='#d5d5d5';ctx.fillRect(54,0,3,H);ctx.fillRect(383,0,3,H);ctx.fillStyle='#f4f4f4';for(let y=-70+(lines%90);y<H;y+=90){ctx.fillRect(158,y,5,48);ctx.fillRect(277,y,5,48)}ctx.fillStyle='#ffdf7b';for(let y=-50+(lines%65);y<H;y+=65){ctx.fillRect(30,y,8,24);ctx.fillRect(402,y,8,24)}traffic.forEach(t=>car(t.x,t.y,t.color));car(player,545,'#04bfff',true)}
+function end(){running=false;$('status').textContent='RACE OVER';if(score>best){best=score;$('best').textContent=best;try{localStorage.setItem('neonRacerBest',best)}catch(e){}}$('overlay').classList.remove('hidden');$('overlay').innerHTML='<h1>CRASH!</h1><p>Your score: '+score+'</p><p>Best score: '+best+'</p><button class="primary" id="again">RACE AGAIN</button>';$('again').onclick=start}
+function tick(){if(!running)return;frame++;speed=4+Math.min(5,score/180);if(keys.ArrowLeft||keys.a||keys.A)player-=6;if(keys.ArrowRight||keys.d||keys.D)player+=6;player=Math.max(78,Math.min(362,player));lines=(lines+speed)%90;if(frame%Math.max(27,65-Math.floor(score/100))===0){let lanes=[108,220,332],lane=lanes[Math.floor(Math.random()*lanes.length)];traffic.push({x:lane,y:-50,color:['#f04444','#ffb52e','#9d7cff','#e5e7eb'][Math.floor(Math.random()*4)]})}traffic.forEach(t=>t.y+=speed*.85);for(const t of traffic){if(Math.abs(t.x-player)<30&&Math.abs(t.y-545)<46){draw();end();return}}traffic=traffic.filter(t=>t.y<H+50);if(frame%6===0){score++;$('score').textContent=score}$('speed').textContent=1+Math.floor(speed-4);draw();raf=requestAnimationFrame(tick)}
+function start(){cancelAnimationFrame(raf);score=0;frame=0;speed=4;player=220;traffic=[];lines=0;keys={};$('score').textContent='0';$('speed').textContent='1';$('status').textContent='RACING';$('overlay').classList.add('hidden');running=true;draw();tick()}
+$('start').onclick=start;document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key==='Enter'&&!running)start()});document.addEventListener('keyup',e=>keys[e.key]=false);
+function hold(id,key){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false))}
+hold('left','ArrowLeft');hold('right','ArrowRight');draw()})();
+</script>
+</body></html>
